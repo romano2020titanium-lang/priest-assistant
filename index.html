@@ -9,7 +9,7 @@
 <title>مساعد الكاهن الذكي</title>
 <style>
 :root{--brand:#c8ff2e;--brand-ink:#0a0f0b;--font:"Segoe UI",Tahoma,"Noto Kufi Arabic","Geeza Pro",system-ui,sans-serif;--radius:14px;
---urgent:#ff4d5e;--important:#f5a524;--normal:#7c8a84;--done:#2ecc71}
+--urgent:#ff4d5e;--important:#dda33f;--normal:#7c8a84;--done:#43b183}
 [data-theme="dark"]{--bg:#060a07;--surface:#0d130f;--surface-2:#131b15;--border:#1e2a21;--text:#e8efe9;--muted:#8a978e;--accent-text:var(--brand)}
 [data-theme="light"]{--bg:#f3f5f2;--surface:#fff;--surface-2:#f2f5f1;--border:#e0e6de;--text:#0d130f;--muted:#5f6b65;--accent-text:#4f7000}
 *{box-sizing:border-box}html,body{margin:0}
@@ -429,7 +429,7 @@ function renderSection(sec){
 
 
 /* ---------- services: project-style with weekly records ---------- */
-const SST=[{id:"active",name:"جارية",color:"#2ecc71"},{id:"planning",name:"تخطيط",color:"#f5a524"},{id:"paused",name:"متوقفة",color:"#8a978e"},{id:"done",name:"منتهية",color:"#4da3ff"}];
+const SST=[{id:"active",name:"جارية",color:"#43b183"},{id:"planning",name:"تخطيط",color:"#dda33f"},{id:"paused",name:"متوقفة",color:"#8a978e"},{id:"done",name:"منتهية",color:"#5b8fd6"}];
 let svFilter="open";
 const svProg=s=>{const m=s.milestones||[];return m.length?Math.round(m.filter(x=>x.done).length/m.length*100):(Number(s.progress)||0)};
 const stars=n=>n?"★".repeat(n)+"☆".repeat(5-n):"";
@@ -558,8 +558,8 @@ function rpMonthly(){
 function rpChart(rows){
  const mx=Math.max(1,...rows.map(r=>Math.max(r.v,r.l,r.mt)));
  const bar=(v,c)=>`<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:90px"><span style="font-size:10px">${v||""}</span><div style="width:80%;background:${c};border-radius:4px 4px 0 0;height:${Math.round(v/mx*70)}px;min-height:${v?2:0}px"></div></div>`;
- return `<div style="display:flex;gap:2px;align-items:flex-end;direction:rtl">${rows.map(r=>`<div style="flex:1;min-width:0"><div style="display:flex;align-items:flex-end;gap:1px">${bar(r.v,"#ff7aa2")}${bar(r.l,"#f5a524")}${bar(r.mt,"#4da3ff")}</div><div class="muted" style="font-size:10px;text-align:center;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.m)}</div></div>`).join("")}</div>
- <div class="muted sm" style="margin-top:6px"><span style="color:#ff7aa2">■</span> افتقادات &nbsp;<span style="color:#f5a524">■</span> قداسات &nbsp;<span style="color:#4da3ff">■</span> اجتماعات</div>`}
+ return `<div style="display:flex;gap:2px;align-items:flex-end;direction:rtl">${rows.map(r=>`<div style="flex:1;min-width:0"><div style="display:flex;align-items:flex-end;gap:1px">${bar(r.v,"#e07188")}${bar(r.l,"#dda33f")}${bar(r.mt,"#5b8fd6")}</div><div class="muted" style="font-size:10px;text-align:center;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.m)}</div></div>`).join("")}</div>
+ <div class="muted sm" style="margin-top:6px"><span style="color:#e07188">■</span> افتقادات &nbsp;<span style="color:#dda33f">■</span> قداسات &nbsp;<span style="color:#5b8fd6">■</span> اجتماعات</div>`}
 function rpStatsHtml(){
  if(rp.mode!=="quarter"&&rp.mode!=="year")return"";
  const R=rpMonthly(),T=k=>R.reduce((a,r)=>a+r[k],0);
@@ -1013,7 +1013,7 @@ function planDialog(d){
  $("#pq",m).oninput=e=>{const q=e.target.value.trim().toLowerCase();m.querySelectorAll("#pk label").forEach(l=>l.style.display=!q||l.dataset.n.includes(q)?"":"none")};
  $("#pkS",m).onclick=()=>{m.querySelectorAll("#pk input").forEach(c=>{const p=state.people.find(x=>x.id===c.value);if(c.checked&&p.planDate!==d){p.planDate=d;p.updatedAt=Date.now()}else if(!c.checked&&p.planDate===d){p.planDate="";p.updatedAt=Date.now()}});save();closeModal();render();toast("تم حفظ الخطة")}}
 /* month calendar */
-const CAL_COL={meeting:"#4da3ff",retreat:"#b388ff",liturgy:"#f5a524",task:"#2ecc71",visit:"#ff7aa2",bday:"#00d4c8"};
+const CAL_COL={meeting:"#5b8fd6",retreat:"#a98ae0",liturgy:"#dda33f",task:"#43b183",visit:"#e07188",bday:"#3fb8ae"};
 const CAL_LBL={meeting:"اجتماعات",retreat:"نهضات",liturgy:"قداسات",task:"مهام",visit:"افتقادات",bday:"أعياد ميلاد"};
 function itemsOn(d){
  const o=[];
