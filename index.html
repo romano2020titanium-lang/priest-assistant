@@ -460,7 +460,7 @@ function svCard(s){
  let dl="";if(s.deadline){const left=Math.round((new Date(s.deadline+"T12:00:00")-new Date(todayISO()+"T12:00:00"))/864e5);dl=s.status==="done"?"":left<0?`<span class="chip2 red">متأخرة ${-left} يوم</span>`:`<span class="chip2">باقي ${left} يوم</span>`}
  const meta=[];if(s.repeat)meta.push("🔁 "+esc(s.repeat));if(s.place)meta.push("📍 "+esc(s.place));if(s.people)meta.push("👤 "+esc(s.people));
  return `<div class="pcard" data-id="${s.id}"><div class="p-h"><div><div class="p-name" data-edit="1">${esc(s.title)}</div><div class="meta"><span class="chip2" style="color:${st.color};border-color:${st.color}">${st.name}</span>${dl}${meta.map(m=>`<span>${m}</span>`).join("")}</div></div><button class="btn sm" data-edit="1">تعديل</button></div>
- <div class="p-prog"><div class="pbar"><i style="width:${pr}%"></i></div><b>${pr}%</b></div>
+ <div class="p-prog">${pring(pr,54,6,pr+"%")}<span class="muted sm">التقدم</span></div>
  ${s.nextStep&&s.status!=="done"?`<div class="p-next"><span>الخطوة الجاية</span>${esc(s.nextStep)}</div>`:""}
  ${ms.length?`<div><div class="muted sm">المراحل ${ms.filter(m=>m.done).length}/${ms.length}</div>${ms.map(m=>`<div class="ms ${m.done?"done":""}"><button class="check ${m.done?"on":""}" data-ms="${m.id}">${m.done?"✓":""}</button><span>${esc(m.text)}</span></div>`).join("")}</div>`:""}
  <div class="wk"><h4><span>الأداء الأسبوعي${av?` · المتوسط <span class="stars">${av}★</span>`:""}</span><button class="btn sm" data-addwk="1">+ أسبوع</button></h4>
@@ -555,11 +555,16 @@ function rpMonthly(){
  d=new Date(d.getFullYear(),d.getMonth(),1,12);
  while(d<=end){rp.mode="month";rp.date=iso(d);try{const r=rpCompute();rows.push({m:fmtDate(rp.date,{month:"long"}),v:r.visits.length+r.pv.length,p:r.people.length,mt:r.meet.length,rt:r.ret.length,l:r.lit.length,t:r.tDone.length})}catch(x){}d=new Date(d.getFullYear(),d.getMonth()+1,1,12)}
  rp.mode=keep.mode;rp.date=keep.date;return rows}
+function pring(pct,size,sw,label,segs){
+ const r=size/2-sw/2,c=2*Math.PI*r,p=Math.max(0,Math.min(100,Number(pct)||0));
+ let rings=`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="${sw}"/>`;
+ if(segs){let off=0;const tot=segs.reduce((a,s)=>a+s.v,0);if(tot>0)segs.forEach(s=>{if(!s.v)return;const len=s.v/tot*c;rings+=`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${s.c}" stroke-width="${sw}" stroke-dasharray="${len} ${c-len}" stroke-dashoffset="${-off}"/>`;off+=len})}
+ else rings+=`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--brand)" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}"/>`;
+ return `<span style="position:relative;display:inline-block;width:${size}px;height:${size}px;flex:none;direction:ltr"><svg width="${size}" height="${size}" style="transform:rotate(-90deg)">${rings}</svg><b style="position:absolute;inset:0;display:grid;place-items:center;font-size:${Math.round(size*.26)}px">${label}</b></span>`}
 function rpChart(rows){
- const mx=Math.max(1,...rows.map(r=>Math.max(r.v,r.l,r.mt)));
- const bar=(v,c)=>`<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:90px"><span style="font-size:10px">${v||""}</span><div style="width:80%;background:${c};border-radius:4px 4px 0 0;height:${Math.round(v/mx*70)}px;min-height:${v?2:0}px"></div></div>`;
- return `<div style="display:flex;gap:2px;align-items:flex-end;direction:rtl">${rows.map(r=>`<div style="flex:1;min-width:0"><div style="display:flex;align-items:flex-end;gap:1px">${bar(r.v,"#e07188")}${bar(r.l,"#dda33f")}${bar(r.mt,"#5b8fd6")}</div><div class="muted" style="font-size:10px;text-align:center;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.m)}</div></div>`).join("")}</div>
- <div class="muted sm" style="margin-top:6px"><span style="color:#e07188">■</span> افتقادات &nbsp;<span style="color:#dda33f">■</span> قداسات &nbsp;<span style="color:#5b8fd6">■</span> اجتماعات</div>`}
+ const C=["#e07188","#dda33f","#5b8fd6"];
+ return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 8px;direction:rtl">${rows.map(r=>`<div style="text-align:center"><div style="display:flex;justify-content:center">${pring(0,66,9,r.v+r.l+r.mt,[{v:r.v,c:C[0]},{v:r.l,c:C[1]},{v:r.mt,c:C[2]}])}</div><div class="muted" style="font-size:11px;margin-top:3px">${esc(r.m)}</div><div style="font-size:10.5px;direction:ltr"><span style="color:${C[0]}">${r.v}</span> · <span style="color:${C[1]}">${r.l}</span> · <span style="color:${C[2]}">${r.mt}</span></div></div>`).join("")}</div>
+ <div class="muted sm" style="margin-top:8px"><span style="color:#e07188">●</span> افتقادات &nbsp;<span style="color:#dda33f">●</span> قداسات &nbsp;<span style="color:#5b8fd6">●</span> اجتماعات</div>`}
 function rpStatsHtml(){
  if(rp.mode!=="quarter"&&rp.mode!=="year")return"";
  const R=rpMonthly(),T=k=>R.reduce((a,r)=>a+r[k],0);
