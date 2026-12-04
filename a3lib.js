@@ -48,3 +48,30 @@ async function verifyRevoke(code,app,pub){
 function peek(code){try{const b=dec(String(code).slice(4));const p=b.slice(0,18);return{app:String.fromCharCode(p[1],p[2]),serial:(p[13]<<16)|(p[14]<<8)|p[15],days:(p[16]<<8)|p[17],exp:expMs((p[16]<<8)|p[17])}}catch(e){return null}}
 g.A3={APPS,enc,dec,b64u,unb64u,makeRequest,parseRequest,requestCode,devOf,expMs,dayOf,EPOCH,DAY,genKeys,privKey,issue,revoke,verifyActivation,verifyRevoke,peek}
 })(typeof window!=="undefined"?window:globalThis);
+
+/* ---------- تجربة ٣ أيام (بدون سيرفر) ---------- */
+(function () {
+  try {
+    var path = (window.location && window.location.pathname) || "";
+    var APP = /mind-catalog/i.test(path) ? "MC" : "SP";
+    var K = function (s) { return "tit_" + s + "_" + APP; };
+    var DAY = 86400000, EPOCH = Date.UTC(2020, 0, 1), TRIAL = 3;
+    var day = function (ms) { return Math.floor((ms - EPOCH) / DAY); };
+    var ls = window.localStorage;
+    if (!ls) return;
+    var today = day(Date.now());
+    var seen = Number(ls.getItem(K("a3clk")) || 0);
+    if (!seen) { seen = today; ls.setItem(K("a3clk"), String(today)); }
+    if (today < seen - 1) {
+      if (ls.getItem(K("a3trial")) === "1") { ls.removeItem(K("a3trial")); ls.removeItem(K("owner")); }
+      return;
+    }
+    if (today > seen) { seen = today; ls.setItem(K("a3clk"), String(today)); }
+    if (ls.getItem(K("owner")) === "1" && ls.getItem(K("a3trial")) !== "1") return;
+    if (ls.getItem(K("lic")) === "1" || ls.getItem(K("a3c"))) return;
+    var first = Number(ls.getItem(K("a3first")) || 0);
+    if (!first) { first = today; ls.setItem(K("a3first"), String(first)); }
+    if (today - first < TRIAL) { ls.setItem(K("a3trial"), "1"); ls.setItem(K("owner"), "1"); }
+    else if (ls.getItem(K("a3trial")) === "1") { ls.removeItem(K("a3trial")); ls.removeItem(K("owner")); }
+  } catch (e) {}
+})();
