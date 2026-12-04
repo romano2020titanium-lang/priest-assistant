@@ -1,4 +1,4 @@
-const V="priest-v96",CORE=["index.html"],EXTRA=["privacy.html","manifest.webmanifest","words.json","icon-192.png","icon-512.png","icon-maskable-512.png"];
+const V="priest-v97",CORE=["index.html","a3lib.js"],EXTRA=["privacy.html","manifest.webmanifest","words.json","icon-192.png","icon-512.png","icon-maskable-512.png"];
 const fresh=u=>fetch(new Request(u,{cache:"reload"}));
 self.addEventListener("install",e=>{e.waitUntil((async()=>{const c=await caches.open(V);
  await Promise.all(CORE.map(async u=>{const r=await fresh(u);if(!r.ok)throw new Error(u);await c.put(u,r)}));
