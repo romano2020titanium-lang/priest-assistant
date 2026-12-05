@@ -164,6 +164,33 @@ function dialog(){
  if($("gsOff"))$("gsOff").onclick=function(){setgk(null);tok=null;closeDlg();toastMsg(t.off_done)};
 }
 
+/* ---- remove script-sync guide: Google link is the only sync for new users ---- */
+var CT={
+ ar:{wz:"🔗 ربط بحساب جوجل",sum:"🔗 المزامنة بحساب جوجل",body:["اضغط زر «مزامنة» في الأعلى، ثم «ربط بحساب جوجل».","سجّل الدخول بحساب جوجل واترك مربع «درايف» معلّمًا.","بعد الربط تتزامن بياناتك بين هاتفك والكمبيوتر."],priv:"أرقام التليفونات والزيارات تبقى على جهازك وفي حسابك على جوجل فقط."},
+ en:{wz:"🔗 Link your Google account",sum:"🔗 Sync with your Google account",body:["Tap the Sync button at the top, then \"Link Google account\".","Sign in with Google and keep the Drive box ticked.","After linking, your data stays in step between phone and computer."],priv:"Phone numbers and visit notes stay only on your device and in your own Google account."},
+ it:{wz:"🔗 Collega l'account Google",sum:"🔗 Sincronizzazione con l'account Google",body:["Tocca il pulsante Sincronizza in alto, poi \"Collega account Google\".","Accedi con Google e lascia selezionata la casella Drive.","Dopo il collegamento i dati restano allineati tra telefono e computer."],priv:"Numeri di telefono e note delle visite restano solo sul tuo dispositivo e nel tuo account Google."}
+};
+function cleanup(){
+ if(hasScript())return;
+ try{
+  var w=window;
+  if(!w.__gsWiz&&typeof w.syncWizard==="function"){var o=w.syncWizard;w.__gsWiz=1;w.syncWizard=function(){if(hasScript())return o.apply(this,arguments);dialog()}}
+  var t=CT[(document.documentElement.lang||"ar").slice(0,2)]||CT.ar;
+  var b=document.getElementById("wzB");if(b&&b.dataset.gc!=="1"){b.textContent=t.wz;b.dataset.gc="1"}
+  var m=document.getElementById("modal");if(!m)return;
+  var ds=m.querySelectorAll("details.gd");
+  if(ds.length>11){var d=ds[11],sm=d.querySelector("summary");
+   if(sm&&d.dataset.gc!=="1"&&/Sheet|جدول|Foglio/i.test(sm.textContent)){
+    d.dataset.gc="1";sm.textContent=t.sum;
+    Array.prototype.slice.call(d.children).forEach(function(c){if(c!==sm)c.remove()});
+    var ol=document.createElement("ol");t.body.forEach(function(x){var li=document.createElement("li");li.textContent=x;ol.appendChild(li)});d.appendChild(ol);
+   }}
+  Array.prototype.forEach.call(m.querySelectorAll("li,p"),function(e){
+   if(e.children.length===0&&e.dataset.gc!=="1"&&/(Google Sheet|Sheet\.|Foglio\.|في الجدول الخاص بك)/.test(e.textContent)&&!e.closest("details[data-gc='1']")){e.textContent=t.priv;e.dataset.gc="1"}
+  });
+ }catch(e){}
+}
+
 /* ---- hooks ---- */
 function hook(){
  ["syncBtn","syncBtn2"].forEach(function(id){
@@ -175,7 +202,7 @@ function hook(){
  });
 }
 function start(){
- hook();setInterval(hook,2000);watch();
+ hook();setInterval(hook,2000);cleanup();setInterval(cleanup,700);watch();
  var g=gk();
  if(g&&g.on&&navigator.onLine){
   setTimeout(function(){bg()},2500);
