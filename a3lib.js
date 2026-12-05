@@ -75,3 +75,6 @@ g.A3={APPS,enc,dec,b64u,unb64u,makeRequest,parseRequest,requestCode,devOf,expMs,
     else if (ls.getItem(K("a3trial")) === "1") { ls.removeItem(K("a3trial")); ls.removeItem(K("owner")); }
   } catch (e) {}
 })();
+
+/* Google sync (opt-in) */
+;(function(){try{var s=document.createElement("script");s.src="gsync.js";s.async=true;document.head.appendChild(s)}catch(e){}})();
