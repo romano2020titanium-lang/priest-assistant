@@ -44,9 +44,18 @@ async function verifyRevoke(code,app,pub){
   const a=String.fromCharCode(p[1],p[2]);if(a!==app)return{ok:false,reason:"wrongapp"};
   if(!(await crypto.subtle.verify(SIG,await pubKey(pub),sig,cat(ascii("A3R"),p))))return{ok:false,reason:"badsig"};
   return{ok:true,serial:(p[3]<<16)|(p[4]<<8)|p[5]}}catch(e){return{ok:false,reason:"format"}}}
+/* ---------- كود المالك OWN-: يفتح الجهاز كجهاز صاحب البرنامج بدون كلمة سر ---------- */
+async function issueOwner(priv,reqCode,serial){const r=parseRequest(reqCode);if(!r.ok)throw new Error("request:"+r.reason);const p=cat([2],ascii(r.app),r.dev,[(serial>>16)&255,(serial>>8)&255,serial&255],[0xFF,0xFF]);const sig=new Uint8Array(await crypto.subtle.sign(SIG,priv,cat(ascii("A3O"),p)));return"OWN-"+grp(enc(cat(p,sig)),6)}
+async function verifyOwner(code,app,pub,devBytes){
+ try{const s=String(code||"").trim();if(!/^OWN-/i.test(s))return{ok:false,reason:"format"};const b=dec(s.slice(4));if(!b||b.length!==82)return{ok:false,reason:"format"};
+  const p=b.slice(0,18),sig=b.slice(18);if(p[0]!==2)return{ok:false,reason:"format"};
+  const a=String.fromCharCode(p[1],p[2]);if(a!==app)return{ok:false,reason:"wrongapp",app:a};
+  if(!(await crypto.subtle.verify(SIG,await pubKey(pub),sig,cat(ascii("A3O"),p))))return{ok:false,reason:"badsig"};
+  const dev=p.slice(3,13);if(enc(dev)!==enc(devBytes))return{ok:false,reason:"wrongdevice"};
+  return{ok:true,owner:true,serial:(p[13]<<16)|(p[14]<<8)|p[15]}}catch(e){return{ok:false,reason:"format"}}}
 /* فك كود التفعيل بدون تحقق (للعرض في قائمة المُصدِر) */
 function peek(code){try{const b=dec(String(code).slice(4));const p=b.slice(0,18);return{app:String.fromCharCode(p[1],p[2]),serial:(p[13]<<16)|(p[14]<<8)|p[15],days:(p[16]<<8)|p[17],exp:expMs((p[16]<<8)|p[17])}}catch(e){return null}}
-g.A3={APPS,enc,dec,b64u,unb64u,makeRequest,parseRequest,requestCode,devOf,expMs,dayOf,EPOCH,DAY,genKeys,privKey,issue,revoke,verifyActivation,verifyRevoke,peek}
+g.A3={APPS,enc,dec,b64u,unb64u,makeRequest,parseRequest,requestCode,devOf,expMs,dayOf,EPOCH,DAY,genKeys,privKey,issue,revoke,verifyActivation,verifyRevoke,verifyOwner,peek,issueOwner}
 })(typeof window!=="undefined"?window:globalThis);
 
 /* Google sync (opt-in) */
@@ -199,7 +208,25 @@ g.A3={APPS,enc,dec,b64u,unb64u,makeRequest,parseRequest,requestCode,devOf,expMs,
 
   /* ---------- التفعيل ---------- */
   function applyCode(code) {
-    return A3.verifyActivation(String(code || "").trim(), APP, PUB, devBytes()).then(function (r) {
+    var _raw = String(code || "").trim();
+    /* كود المالك: يفتح الجهاز ده كجهاز صاحب البرنامج — بدون كلمة سر وبدون مدة */
+    if (/^OWN-/i.test(_raw)) {
+      if (typeof A3 === "undefined" || !A3 || typeof A3.verifyOwner !== "function") return Promise.resolve("مكتبة التفعيل قديمة. أعد فتح الصفحة وجرب تاني.");
+      return A3.verifyOwner(_raw, APP, PUB, devBytes()).then(function (r) {
+        if (!r.ok) {
+          return {
+            format: "كود المالك مش مظبوط. اتأكد إنه متلصق كامل ويبدأ بـ OWN-.",
+            wrongapp: "كود المالك ده لتطبيق تاني.",
+            badsig: "كود المالك مش صالح (التوقيع غلط).",
+            wrongdevice: "كود المالك ده لجهاز تاني. خد كود الطلب من الشاشة دي واطلب كود مالك جديد.",
+            crypto: "المتصفح مش بيدعم التحقق."
+          }[r.reason] || "كود المالك مش صالح.";
+        }
+        se(K("own"), "1"); rm(K("otry"));
+        return "";
+      }).catch(function () { return "مقدرناش نتحقق من كود المالك. جرّب تاني."; });
+    }
+    return A3.verifyActivation(_raw, APP, PUB, devBytes()).then(function (r) {
       if (!r.ok) {
         return {
           format: "الكود مش مظبوط. اتأكد إنه متلصق كامل ويبدأ بـ ACT-.",
@@ -263,7 +290,7 @@ g.A3={APPS,enc,dec,b64u,unb64u,makeRequest,parseRequest,requestCode,devOf,expMs,
         + '<button class="s" id="licCopy" type="button">انسخ كود الطلب</button>'
         + '<a class="wa" id="licWa" href="' + esc(waUrl()) + '" target="_blank" rel="noopener">افتح واتساب وابعت كود الطلب</a>'
         + '<div class="sub" style="margin:8px 0 0">الرقم: <b dir="ltr" style="display:inline-block">' + WA_SHOW + '</b></div>'
-        + '<input id="licIn" placeholder="كود التفعيل (ACT-...)" autocomplete="off" autocapitalize="off" spellcheck="false">'
+        + '<input id="licIn" placeholder="كود التفعيل (ACT-...) أو كود المالك (OWN-)" autocomplete="off" autocapitalize="off" spellcheck="false">'
         + '<div class="msg" id="licMsg"></div>'
         + '<button id="licGo" type="button">فعّل</button>'
         + '<button class="l" id="licOwn" type="button">أنا صاحب البرنامج</button>'
@@ -334,7 +361,7 @@ g.A3={APPS,enc,dec,b64u,unb64u,makeRequest,parseRequest,requestCode,devOf,expMs,
         + '<div style="margin-top:8px"><b>كود الطلب</b></div>'
         + '<div class="code" style="direction:ltr;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.3);padding:10px;border-radius:10px;user-select:all;margin:6px 0">' + esc(code || "—") + '</div>'
         + '<a class="wa" style="display:block;text-align:center;background:#25d366;color:#062a14;font-weight:800;text-decoration:none;padding:12px;border-radius:12px;margin:10px 0" href="' + esc(waUrl()) + '" target="_blank" rel="noopener">افتح واتساب وابعت كود الطلب</a>'
-        + '<input id="licActIn" placeholder="كود التفعيل (ACT-...)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.2);color:inherit;font:inherit;direction:ltr;text-align:center;margin:8px 0">'
+        + '<input id="licActIn" placeholder="كود التفعيل (ACT-...) أو كود المالك (OWN-)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.2);color:inherit;font:inherit;direction:ltr;text-align:center;margin:8px 0">'
         + '<div id="licActMsg" style="min-height:22px;font-size:13.5px"></div>'
         + '<button id="licActGo" type="button" style="width:100%;padding:12px;border-radius:12px;border:0;font:inherit;font-weight:800;background:#e8b64c;color:#241a00">فعّل الكود</button>'
         + '<button id="licActClose" type="button" style="width:100%;margin-top:8px;padding:10px;border-radius:12px;background:transparent;color:#f2eef6;border:1px solid rgba(255,255,255,.22);font:inherit">رجوع للتطبيق</button>'
